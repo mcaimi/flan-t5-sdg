@@ -1,0 +1,9 @@
+[project]
+name = "flan-t5-sdg"
+version = "0.1.0"
+description = "Syntetic Data Generator for http://codeberg.org/mcaimi/flan-t5-finetune-ita.git"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "sdg-hub==0.9.1",
+]
