@@ -1,0 +1,91 @@
+metadata:
+  id: ita-pii-synthetic-v1
+  name: "Italian PII anonymization synthetic pairs"
+  description: >-
+    Expands seed Italian source/target anonymization examples and uses an LLM to
+    generate new plausible source sentences containing Italian PII and a target
+    string where every PII span is replaced by bracket placeholders.
+  version: "1.0.0"
+  author: "flan-t5-sdg-demo"
+  recommended_models:
+    default: "ollama/qwen3-coder:30b"
+    compatible:
+      - "ollama/qwen3-coder:30b"
+      - "openai/gpt-4o"
+      - "anthropic/claude-3-5-sonnet-20241022"
+  tags:
+    - "italian"
+    - "pii"
+    - "anonymization"
+    - "synthetic-data"
+  license: "Apache-2.0"
+  dataset_requirements:
+    required_columns:
+      - "seed_source"
+      - "seed_target"
+    description: >-
+      Each row is one gold pair: Italian text with PII (seed_source) and its
+      anonymized form (seed_target). Rows are replicated before generation so the
+      model can sample diverse new pairs per seed.
+
+blocks:
+  - block_type: "RowMultiplierBlock"
+    block_config:
+      block_name: "expand_seeds"
+      num_samples: 3
+      shuffle: false
+
+  - block_type: "PromptBuilderBlock"
+    block_config:
+      block_name: "build_generation_prompt"
+      input_cols:
+        - "seed_source"
+        - "seed_target"
+      output_cols: "generation_prompt"
+      prompt_config_path: "prompts/generate_pair.yaml"
+
+  - block_type: "LLMChatBlock"
+    block_config:
+      block_name: "generate_pair"
+      input_cols: "generation_prompt"
+      output_cols: "raw_response"
+      max_tokens: 800
+      temperature: 0.85
+      async_mode: true
+      response_format:
+        type: json_schema
+        json_schema:
+          strict: false
+          name: ita_pii_pair
+          schema:
+            type: object
+            properties:
+              source:
+                type: string
+                minLength: 8
+              target:
+                type: string
+                minLength: 8
+            required:
+              - source
+              - target
+
+  - block_type: "LLMResponseExtractorBlock"
+    block_config:
+      block_name: "extract_llm_text"
+      input_cols: "raw_response"
+      extract_content: true
+      expand_lists: true
+
+  - block_type: "JSONParserBlock"
+    block_config:
+      block_name: "parse_pair_json"
+      input_cols:
+        - "extract_llm_text_content"
+      output_cols:
+        - "source"
+        - "target"
+      field_prefix: "gen_"
+      fix_trailing_commas: true
+      extract_embedded: true
+      drop_input: true
