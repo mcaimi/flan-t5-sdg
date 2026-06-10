@@ -1,7 +1,7 @@
 # SDG Hub Example
 ## Generate Italian PII anonymization synthetic pairs
 
-This repository includes an [SDG Hub](https://github.com/Red-Hat-AI-Innovation-Team/sdg_hub) **flow** that generates additional **Italian** `source` / `target` training pairs: the source line contains plausible personal or sensitive details, and the target line is the same utterance with those spans replaced by bracketed placeholders (for example `[NOME]`, `[TELEFONO]`), consistent with the seed dataset in `dataset/ita_dataset/2/ita_dataset.json`.
+This repository includes an [SDG Hub](https://github.com/Red-Hat-AI-Innovation-Team/sdg_hub) **flow** that generates additional **Italian** `source` / `target` training pairs: the source line contains plausible personal or sensitive details, and the target line is the same utterance with those spans replaced by bracketed placeholders (for example `[NOME]`, `[TELEFONO]`), consistent with the seed dataset in `datasets/ita_dataset/1/ita_dataset.json`.
 
 The project is intended to be a companion example for the finetuning demo found [here](http://codeberg.org/mcaimi/flan-t5-finetune-ita)
 
@@ -59,7 +59,6 @@ export OPENAI_API_KEY=...          # or the env vars for your provider
 export SDG_MODEL=openai/gpt-4o-mini  # optional; script default if unset
 
 uv run main.py \
-  --seeds dataset/example/seed.json \ 
   --num-samples 5 \
   --max-seeds 50 \
   --max-concurrency 8
@@ -69,35 +68,31 @@ uv run main.py \
 
 ```bash
 uv run main.py \
-  --seeds dataset/example/seed.json \ 
+  --model ollama/qwen3-coder:64k-ctx \
+  --api_base http://localhost:11434 \
   --num-samples 5 \
   --max-seeds 50 \
-  --max-concurrency 8 \
-  --api_base=http://localhost:11434 --model=ollama/qwen3-coder:64k-ctx
+  --max-concurrency 8
 ```
 
 ### Dry run
 
-Runs SDG Hub’s `dry_run` on a small slice (useful before a large billed job):
+Runs SDG Hub's `dry_run` on a small slice (useful before a large billed job):
 
 ```bash
 uv run main.py --dry-run --max-seeds 2 --dry-sample-size 2 \
-  --seeds dataset/example/seed.json \ 
-  --num-samples 5 \
-  --max-seeds 50 \
-  --max-concurrency 8 \
-  --api_base=http://localhost:11434 --model=ollama/qwen3-coder:64k-ctx
+  --api_base http://localhost:11434 --model ollama/qwen3-coder:64k-ctx
 ```
 
 ### CLI reference
 
 | Flag | Meaning |
 |------|---------|
-| `--seeds PATH` | Seed JSON list (`source`, `target`). |
+| `--seeds PATH` | Seed JSON list (`source`, `target`). Default: `datasets/ita_dataset/1/ita_dataset.json`. |
 | `--flow PATH` | Alternate `flow.yaml`. |
-| `--output PATH` | Output JSON path. |
+| `--output PATH` | Output JSON path. Default: `outputs/ita_dataset/1/ita_dataset_synthetic_sdg.json`. |
 | `--model NAME` | LiteLLM model id (default: `SDG_MODEL` env or `openai/gpt-4o-mini`). |
-| `--num-samples N` | Overrides `expand_seeds`’s `num_samples` at runtime. |
+| `--num-samples N` | Overrides `RowMultiplierBlock`'s `num_samples` at runtime. |
 | `--max-seeds N` | Only first *N* seed rows. |
 | `--max-concurrency N` | Passed through to `Flow.generate` / `dry_run`. |
 | `--dry-run` | Use `dry_run` instead of full `generate`. |
@@ -106,6 +101,9 @@ uv run main.py --dry-run --max-seeds 2 --dry-sample-size 2 \
 | `--keep-metadata` | Write **all** columns returned by the flow (prompts, raw response, `gen_*`, seeds, etc.). Default export keeps a slim table. |
 | `--api_key` | Set the optional API Key. |
 | `--api_base` | Use this address as the Inference Endpoint. |
+| `--verbose` | Enable detailed logging (DEBUG level). |
+| `--quiet` | Suppress progress bars and non-essential output. |
+| `--validate-output` | Run quality checks on generated data (nulls, length, duplicates). |
 
 
 ### Default output shape
